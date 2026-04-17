@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Claims QR Generator — Insurance Market</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --navy: #0a1628;
+    --navy2: #112040;
+    --gold: #c9a84c;
+    --gold2: #e8c76a;
+    --cream: #f5f0e8;
+    --cream2: #ede6d8;
+    --text: #1a2540;
+    --muted: #6b7a99;
+    --white: #ffffff;
+    --success: #1a7a4a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 40px 20px 60px;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -100px; left: -100px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(201,168,76,0.05) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 40px;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo-mark {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--gold);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; }
+
+  .logo-text {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(28px, 5vw, 42px);
+    color: var(--cream);
+    line-height: 1.15;
+    margin-bottom: 10px;
+  }
+
+  .subtitle {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 300;
+  }
+
+  .card {
+    background: var(--cream);
+    border-radius: 20px;
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 520px;
+    animation: fadeUp 0.6s ease 0.1s both;
+  }
+
+  .field {
+    margin-bottom: 20px;
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 13px 16px;
+    border: 1.5px solid var(--cream2);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    color: var(--text);
+    background: var(--white);
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--gold);
+  }
+
+  input::placeholder { color: #b0b8cc; }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .btn {
+    width: 100%;
+    padding: 15px;
+    background: var(--navy);
+    color: var(--gold);
+    border: none;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    letter-spacing: 0.5px;
+    transition: all 0.2s;
+    margin-top: 8px;
+  }
+
+  .btn:hover { background: var(--navy2); transform: translateY(-1px); }
+  .btn:active { transform: translateY(0); }
+
+  /* QR Result */
+  .result {
+    background: var(--white);
+    border-radius: 20px;
+    padding: 36px 40px;
+    width: 100%;
+    max-width: 520px;
+    margin-top: 20px;
+    display: none;
+    animation: fadeUp 0.4s ease both;
+    text-align: center;
+  }
+
+  .result.show { display: block; }
+
+  .result-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .result-policy {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .result-client {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+
+  .qr-wrap {
+    display: inline-block;
+    background: #fff;
+    border: 2px solid var(--cream2);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 24px;
+  }
+
+  .qr-wrap canvas, .qr-wrap img { display: block; }
+
+  .hint {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 24px;
+    line-height: 1.6;
+  }
+
+  .hint strong { color: var(--text); }
+
+  .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .btn-outline {
+    padding: 13px;
+    border: 1.5px solid var(--navy);
+    background: transparent;
+    color: var(--navy);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-outline:hover { background: var(--navy); color: var(--gold); }
+
+  .btn-solid {
+    padding: 13px;
+    border: none;
+    background: var(--navy);
+    color: var(--gold);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-solid:hover { background: var(--navy2); }
+
+  .divider {
+    border: none;
+    border-top: 1px solid var(--cream2);
+    margin: 24px 0;
+  }
+
+  .new-btn {
+    width: 100%;
+    padding: 12px;
+    background: transparent;
+    border: 1.5px dashed var(--cream2);
+    border-radius: 10px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .new-btn:hover { border-color: var(--gold); color: var(--text); }
+
+  .toast {
+    position: fixed;
+    bottom: 30px; left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--success);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 50px;
+    font-size: 14px;
+    font-weight: 500;
+    transition: transform 0.3s ease;
+    z-index: 999;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @keyframes fadeDown { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:none; } }
+  @keyframes fadeUp   { from { opacity:0; transform:translateY(16px);  } to { opacity:1; transform:none; } }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo-mark">
+    <div class="logo-icon">
+      <svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="2" width="7" height="7" rx="1.5" fill="white"/>
+        <rect x="11" y="2" width="7" height="7" rx="1.5" fill="white"/>
+        <rect x="2" y="11" width="7" height="7" rx="1.5" fill="white"/>
+        <rect x="13" y="13" width="3" height="3" rx="0.75" fill="white"/>
+        <rect x="11" y="11" width="3" height="3" rx="0.75" fill="white" opacity="0.5"/>
+        <rect x="15" y="11" width="3" height="3" rx="0.75" fill="white" opacity="0.5"/>
+        <rect x="11" y="15" width="3" height="3" rx="0.75" fill="white" opacity="0.5"/>
+      </svg>
+    </div>
+    <span class="logo-text">Insurance Market</span>
+  </div>
+  <h1>Claims QR Generator</h1>
+  <p class="subtitle">Generate a scan-to-claim QR code for any motor policy</p>
+</div>
+
+<!-- Input Form -->
+<div class="card" id="formCard">
+  <div class="field">
+    <label>Policy Number</label>
+    <input type="text" id="policyNum" placeholder="e.g. R/2026/550028" />
+  </div>
+  <div class="row">
+    <div class="field">
+      <label>Client Name</label>
+      <input type="text" id="clientName" placeholder="e.g. Rohit Sawlani" />
+    </div>
+    <div class="field">
+      <label>Insurer</label>
+      <select id="insurer">
+        <option value="">Select insurer</option>
+        <option>Tokio Marine</option>
+        <option>Liva</option>
+        <option>Sukoon</option>
+        <option>GIG</option>
+        <option>DNI</option>
+        <option>QIC</option>
+        <option>Adamjee</option>
+        <option>Other</option>
+      </select>
+    </div>
+  </div>
+  <div class="field">
+    <label>Claims Email</label>
+    <input type="text" id="claimsEmail" value="claims@insurancemarket.ae" />
+  </div>
+  <button class="btn" onclick="generate()">Generate QR Code</button>
+</div>
+
+<!-- QR Result -->
+<div class="result" id="resultCard">
+  <div class="result-label">Motor Claims QR</div>
+  <div class="result-policy" id="outPolicy"></div>
+  <div class="result-client" id="outClient"></div>
+
+  <div class="qr-wrap">
+    <div id="qrcode"></div>
+  </div>
+
+  <p class="hint">
+    Client scans this with their phone camera →<br/>
+    Pre-filled claim email opens addressed to <strong id="outEmail"></strong>
+  </p>
+
+  <div class="actions">
+    <button class="btn-outline" onclick="copyMailto()">Copy claim link</button>
+    <button class="btn-solid" onclick="downloadQR()">Download PNG</button>
+  </div>
+
+  <hr class="divider"/>
+  <button class="new-btn" onclick="reset()">+ Generate another QR</button>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let currentMailto = '';
+
+function generate() {
+  const policy = document.getElementById('policyNum').value.trim();
+  const client = document.getElementById('clientName').value.trim();
+  const insurer = document.getElementById('insurer').value;
+  const email   = document.getElementById('claimsEmail').value.trim();
+
+  if (!policy) { alert('Please enter a policy number.'); return; }
+  if (!email)  { alert('Please enter a claims email.'); return; }
+
+  const subject = encodeURIComponent(`${policy} – Motor Claims`);
+  const body = encodeURIComponent(
+    `Dear Claims Team,\n\nPlease find my motor insurance claim request below.\n\n` +
+    `Policy Number: ${policy}\n` +
+    (insurer ? `Insurer: ${insurer}\n` : '') +
+    (client  ? `Client Name: ${client}\n` : '') +
+    `Claim Type: Motor\n\n` +
+    `[Please Please proceed with initiating the claims process. Let me know if any further information is required from my end.]\n\n` +
+    `Thank you.`
+  );
+  currentMailto = `mailto:${email}?subject=${subject}&body=${body}`;
+
+  // Populate result
+  document.getElementById('outPolicy').textContent = policy;
+  document.getElementById('outClient').textContent =
+    [client, insurer].filter(Boolean).join(' · ') || 'Motor Insurance';
+  document.getElementById('outEmail').textContent = email;
+
+  // Generate QR
+  const container = document.getElementById('qrcode');
+  container.innerHTML = '';
+  new QRCode(container, {
+    text: currentMailto,
+    width: 220,
+    height: 220,
+    colorDark: '#0a1628',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  document.getElementById('formCard').style.display = 'none';
+  const result = document.getElementById('resultCard');
+  result.classList.add('show');
+  result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function downloadQR() {
+  setTimeout(() => {
+    const canvas = document.querySelector('#qrcode canvas');
+    if (!canvas) return;
+    const policy = document.getElementById('outPolicy').textContent;
+    const link = document.createElement('a');
+    link.download = `${policy}-motor-claims-qr.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+    showToast('QR code downloaded!');
+  }, 100);
+}
+
+function copyMailto() {
+  navigator.clipboard.writeText(currentMailto).then(() => {
+    showToast('Claim link copied to clipboard!');
+  });
+}
+
+function reset() {
+  document.getElementById('resultCard').classList.remove('show');
+  document.getElementById('formCard').style.display = 'block';
+  document.getElementById('policyNum').value = '';
+  document.getElementById('clientName').value = '';
+  document.getElementById('insurer').value = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('policyNum').addEventListener('keydown', e => {
+  if (e.key === 'Enter') generate();
+});
+</script>
+</body>
+</html>
